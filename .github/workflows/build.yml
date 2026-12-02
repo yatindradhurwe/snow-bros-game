@@ -1,0 +1,42 @@
+name: Build apps
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frostfall-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      # Unsigned build: proves the iOS app compiles. Signing for a real
+      # iPhone / App Store needs your Apple developer account (see README).
+      - run: flutter build ios --release --no-codesign
+      - run: cd build/ios/iphoneos && mkdir Payload && cp -r Runner.app Payload/ && zip -qr frostfall-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frostfall-ios-unsigned
+          path: build/ios/iphoneos/frostfall-unsigned.ipa
